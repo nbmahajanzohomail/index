@@ -552,6 +552,7 @@ function renderHistoryChart(historyRows) {
     flushSegment();
   });
   svgParts.push(...lineParts, ...pointParts);
+  svgParts.push(`<line class="history-cursor-line" x1="${xAt(0)}" y1="${top}" x2="${xAt(0)}" y2="${plotBottom}" visibility="hidden"/>`);
 
   const labelStep = Math.max(1, Math.ceil(rows.length / 8));
   rows.forEach((row, index) => {
@@ -567,6 +568,7 @@ function renderHistoryChart(historyRows) {
   host.innerHTML = `<svg class="analysis-history-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="One chart of index close on the left axis and PCR and futures open-interest percentage changes on the shared right axis">${svgParts.join('')}</svg>`;
 
   const svg = host.querySelector('svg');
+  const cursorLine = svg.querySelector('.history-cursor-line');
   const tooltip = document.createElement('div');
   tooltip.className = 'history-tooltip';
   tooltip.hidden = true;
@@ -578,6 +580,12 @@ function renderHistoryChart(historyRows) {
       const index = Number(hit.dataset.historyIndex);
       const row = rows[index];
       if (!row) return;
+      if (!pinForTouch) {
+        const x = xAt(index);
+        cursorLine.setAttribute('x1', x);
+        cursorLine.setAttribute('x2', x);
+        cursorLine.setAttribute('visibility', 'visible');
+      }
       tooltip.innerHTML = `<strong>${esc(row.day)}</strong>${series.map((item) => {
         const value = row[item.key];
         const shown = value == null ? '—' : item.unit === '₹' ? `₹${num(value, item.digits)}` : `${signed(Number(value))}`;
@@ -616,6 +624,7 @@ function renderHistoryChart(historyRows) {
   });
   svg.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'touch' || touchPinned) return;
+    cursorLine.setAttribute('visibility', 'hidden');
     tooltip.hidden = true;
   });
 }
